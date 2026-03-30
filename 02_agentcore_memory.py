@@ -10,8 +10,8 @@ from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_groq import ChatGroq
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain.chat_models import init_chat_model
 from langchain.agents import create_agent
@@ -27,9 +27,9 @@ _ = load_dotenv()
 
 app = BedrockAgentCoreApp()
 # AgentCore Memory Configuration
-REGION = "ap-southeast-2"
-MEMORY_ID = "lauki_agent_memory-Yrm3JrG0Vz"
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+REGION = "ap-south-1"
+MEMORY_ID = "agentcoreruntime_mem-pPrb9P8ibm"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # Initialize memory components
 checkpointer = AgentCoreMemorySaver(memory_id=MEMORY_ID)
@@ -48,8 +48,8 @@ def load_faq_csv(path: str) -> List[Document]:
 
 
 docs = load_faq_csv("./lauki_qna.csv")
-emb = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2",
+emb = GoogleGenerativeAIEmbeddings(
+    model="models/gemini-embedding-001",
 )
 splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=0)
 chunks = splitter.split_documents(docs)
@@ -201,11 +201,13 @@ class MemoryMiddleware(AgentMiddleware):
 
 
 # Initialize the LLM
-llm = init_chat_model(
-    model="openai/gpt-oss-20b", 
-    model_provider="groq",
-    api_key=GROQ_API_KEY
+model = ChatGoogleGenerativeAI(
+    model="gemini-3-flash-preview",
+    temperature=1.0,  # Gemini 3.0+ defaults to 1.0
+    max_tokens=None,
+    timeout=None,
 )
+
 
 system_prompt = """You are a helpful FAQ assistant with access to a knowledge base and user memory.
 
@@ -223,7 +225,7 @@ Think step-by-step and use tools strategically to provide the best answer."""
 
 # Create the agent with memory configurations
 agent = create_agent(
-    model=llm,
+    model=model,
     tools=tools,
     checkpointer=checkpointer,
     store=store,

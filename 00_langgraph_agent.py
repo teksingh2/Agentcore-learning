@@ -7,9 +7,9 @@ from langchain_core.documents import Document
 from langchain_core.tools import tool
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from langchain_huggingface import HuggingFaceEmbeddings
 #from langchain_groq import ChatGroq
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 from langchain_community.vectorstores import FAISS
 
@@ -31,8 +31,8 @@ def load_faq_csv(path: str) -> List[Document]:
 
 
 docs = load_faq_csv("./lauki_qna.csv")
-emb = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2",
+emb = GoogleGenerativeAIEmbeddings(
+    model="models/gemini-embedding-001",
 )
 splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=0)
 chunks = splitter.split_documents(docs)
